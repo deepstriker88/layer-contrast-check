@@ -1,84 +1,35 @@
-# Layer Contrast Check
+# layer-contrast-check — 글자 색 대비 검사기
 
-Catch low-contrast text colors before merging changes to your design tokens. Give the command a list of text and surface colors and it reports which pairs fall below your chosen contrast threshold.
+## 한 줄 요약
+디자인 색 조합(글자색과 배경색)이 **읽기에 충분한 대비인지** 계산해, 기준에 못 미치면 CI를 실패시키는 검사기입니다.
 
-## What it does
+## 핵심 기능
+- 반투명 글자·배경도 겹친 결과 색을 계산해 WCAG 2.2 대비 비율을 냅니다.
+- 기본 기준은 4.5:1이고, 쌍마다 원하는 기준(`minimum`)을 정할 수 있습니다.
+- 한 번에 1~1,000쌍을 검사하고, 이름별 비율·통과 여부·종료 코드(0 통과, 1 미달, 2 입력 오류)를 돌려줍니다.
+- JavaScript에서 `checkContrastPairs()`로 같은 검사를 쓸 수 있습니다.
+- 의존성 0개, 외부 전송 없음.
 
-The checker calculates how solid or translucent text looks over a solid-color surface and an opaque base color. It returns a ratio and a pass or fail for each named pair, and sets an exit code your CI can use.
-
-## Quick start
-
-From the directory containing this README, run these commands in a POSIX shell. They build and install the npm archive locally.
-
-```sh
-npm pack --offline
-npm install --offline --global --prefix "$PWD/.local" ./layer-contrast-check-0.1.0.tgz
-cat <<'JSON' | .local/bin/layer-contrast-check
-{"canvas":"#fff","pairs":[{"name":"body","text":"#000","surface":"#fff"}]}
-JSON
-```
-
-Expected output and exit code 0:
-
-```json
-{"results":[{"name":"body","ratio":21,"minimum":4.5,"pass":true}]}
-```
-
-## Common examples
-
-Save this as `contrast.json` to check a semitransparent label on a semitransparent surface:
-
-```json
-{"canvas":"#fff","pairs":[{"name":"muted-label","text":"#0008","surface":"#0004","minimum":4.5}]}
-```
-
-Run `.local/bin/layer-contrast-check < contrast.json` in CI. The result has `pass: false` and the command exits with code 1.
-
-## API
-
-The CLI reads one UTF-8 JSON document on stdin. Provide an opaque `canvas` and 1–1,000 `pairs` per document. Each pair requires a unique, nonblank `name` (up to 80 JavaScript string units), `text` and `surface`. Set `minimum` to a number from 1 to 21 or omit it for 4.5. Use CSS hex forms `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA` with no whitespace.
-
-JavaScript callers can import the same check:
-
-```js
-import { checkContrastPairs } from 'layer-contrast-check';
-
-const results = checkContrastPairs({
-  canvas: '#fff',
-  pairs: [{ name: 'body', text: '#000', surface: '#fff' }]
-});
-console.log(results[0].ratio); // 21
-```
-
-The function returns an array in input order and throws on invalid input. The CLI wraps the array in `{"results":[...]}`. It exits with 0 when all pairs pass, 1 when any valid pair fails, or 2 for invalid input or usage. For input errors it writes a diagnostic to stderr and produces no report.
-
-## Requirements
-
-Node.js 22 or newer. npm is used to pack and install the CLI. The installed CLI runs offline and has no runtime dependencies.
-
-## Security and limitations
-
-The CLI caps stdin at 512 KiB and processes only JSON and hex colors. It blends encoded sRGB channels with normal source-over compositing, then applies the WCAG 2.2 contrast formula without rounding before threshold comparison.
-
-Use explicit flat colors. Gradients, photos, CSS variables, filters, group opacity, other color spaces and browser rendering are outside the model. A passing pair covers that one numeric threshold under the supplied colors. A full accessibility assessment also needs the rendered design and context.
-
-## Troubleshooting
-
-- **Exit 1:** Read the named results and adjust the pairs with `pass: false`.
-- **Exit 2:** Check stderr for the invalid field. In particular, supply an opaque canvas and avoid repeated pair names.
-- **Command unavailable:** Run the command from the directory where you installed to `.local`, using the path in Quick start.
-
-
-## Installation and support
-
-Install the included .tgz archive using `npm install --offline --ignore-scripts ./layer-contrast-check-0.1.0.tgz` from a fresh local project (Node.js 22+). Use the included archive and `npx --no-install` to avoid downloading a different version.
+## 사용법
+1. Node.js 22 이상을 준비합니다.
+2. 설치합니다.
 
 ```sh
-npx --no-install layer-contrast-check < contrast.json
+npm install layer-contrast-check
 ```
 
-Use synthetic or redacted inputs in bug reports. Optional support: https://buymeacoffee.com/eztoolgo (no entitlement or subscription).
+3. 색 목록을 표준 입력으로 넣고 실행합니다.
 
-## Download and run
+```sh
+echo '{"canvas":"#fff","pairs":[{"name":"body","text":"#000","surface":"#fff"}]}' | npx layer-contrast-check
+```
 
-Use the versioned download ZIP attached to the corresponding release. Extract the complete archive and open index.html for the local interface and setup steps. No account or subscription is required.
+결과: `{"results":[{"name":"body","ratio":21,"minimum":4.5,"pass":true}]}`
+
+## 현재 상태
+- **공개·운영 중:** npm에 `layer-contrast-check` **0.1.0**이 올라가 있습니다(2026-11-27 게시). GitHub 릴리스 v0.1.0 ZIP도 있습니다.
+- 무료·MIT.
+- 주의: 단색만 계산합니다. 그라데이션·사진·CSS 변수·필터·다른 색 공간은 범위 밖이고, 실제 브라우저 화면을 보는 것은 아닙니다.
+
+## 더 보기
+- [CHANGELOG.md](CHANGELOG.md) · [SECURITY.md](SECURITY.md)
